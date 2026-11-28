@@ -217,6 +217,20 @@ public class MainActivity extends Activity {
     private GradientDrawable gradient(int from, int to, int radius) {
         GradientDrawable d = new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[]{from, to}); d.setCornerRadius(dp(radius)); return d;
     }
+    private GradientDrawable glassSurface(int radius) {
+        int fill = dark ? Color.argb(232, 28, 39, 52) : Color.argb(242, 255, 255, 255);
+        int edge = dark ? Color.argb(58, 255, 255, 255) : Color.argb(210, 255, 255, 255);
+        return bordered(fill, radius, edge);
+    }
+    private GradientDrawable glassNavigationSurface() {
+        GradientDrawable d = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
+                dark ? new int[]{Color.argb(246, 27, 37, 50), Color.argb(236, 20, 29, 40)}
+                     : new int[]{Color.argb(248, 255, 255, 255), Color.argb(238, 246, 249, 252)});
+        float r = dp(22);
+        d.setCornerRadii(new float[]{r, r, r, r, 0, 0, 0, 0});
+        d.setStroke(dp(1), dark ? Color.argb(54, 255, 255, 255) : Color.argb(220, 255, 255, 255));
+        return d;
+    }
     private Drawable ripple(Drawable d) { return new RippleDrawable(ColorStateList.valueOf(Color.argb(dark ? 50 : 40, 128, 128, 128)), d, null); }
     /** Ripple drawn on top of a view (so the view itself can clip its children to rounded corners). */
     private void rippleOver(View v, int radius) {
@@ -236,7 +250,7 @@ public class MainActivity extends Activity {
     private LinearLayout.LayoutParams lp(int w, int h) { return new LinearLayout.LayoutParams(w > 0 ? dp(w) : w, h > 0 ? dp(h) : h); }
     private LinearLayout.LayoutParams weighted(int startMargin) { LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, -2, 1f); p.setMarginStart(dp(startMargin)); return p; }
     private void top(LinearLayout parent, View child, int margin) { LinearLayout.LayoutParams p = lp(-1, -2); p.topMargin = dp(margin); parent.addView(child, p); }
-    private LinearLayout card(int radius) { LinearLayout c = column(); c.setBackground(bordered(surface, radius, line)); elev(c); return c; }
+    private LinearLayout card(int radius) { LinearLayout c = column(); c.setBackground(glassSurface(radius)); elev(c); return c; }
     private ImageView icon(int res, int color) {
         ImageView v = new ImageView(this); v.setImageResource(res); v.setColorFilter(color, PorterDuff.Mode.SRC_IN); v.setScaleType(ImageView.ScaleType.FIT_CENTER); return v;
     }
@@ -268,24 +282,24 @@ public class MainActivity extends Activity {
 
     // ---- Motion helpers ----
     private void fadeUp(View v, long delay) {
-        v.setAlpha(0f); v.setTranslationY(dp(14));
-        v.animate().alpha(1f).translationY(0f).setStartDelay(delay).setDuration(320).setInterpolator(new DecelerateInterpolator(1.6f)).start();
+        v.setAlpha(0f); v.setTranslationY(dp(8));
+        v.animate().alpha(1f).translationY(0f).setStartDelay(delay).setDuration(230).setInterpolator(new DecelerateInterpolator(1.8f)).start();
     }
     private void stagger(ViewGroup group, int maxItems) {
         int n = Math.min(group.getChildCount(), maxItems);
-        for (int i = 0; i < n; i++) fadeUp(group.getChildAt(i), i * 45L);
+        for (int i = 0; i < n; i++) fadeUp(group.getChildAt(i), i * 24L);
     }
     private void pop(View v) {
-        v.setScaleX(.5f); v.setScaleY(.5f); v.setAlpha(0f);
-        v.animate().scaleX(1f).scaleY(1f).alpha(1f).setDuration(300).setInterpolator(new OvershootInterpolator(2.2f)).start();
+        v.setScaleX(.92f); v.setScaleY(.92f); v.setAlpha(0f);
+        v.animate().scaleX(1f).scaleY(1f).alpha(1f).setDuration(180).setInterpolator(new DecelerateInterpolator(1.8f)).start();
     }
     private void pressable(View v) {
         v.setOnTouchListener((view, e) -> {
             if (!view.isEnabled()) return false;
             int action = e.getActionMasked();
-            if (action == MotionEvent.ACTION_DOWN) view.animate().scaleX(.97f).scaleY(.97f).setDuration(90).start();
+            if (action == MotionEvent.ACTION_DOWN) view.animate().scaleX(.98f).scaleY(.98f).setDuration(100).setInterpolator(new DecelerateInterpolator(1.5f)).start();
             else if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL)
-                view.animate().scaleX(1f).scaleY(1f).setDuration(180).setInterpolator(new OvershootInterpolator(2.5f)).start();
+                view.animate().scaleX(1f).scaleY(1f).setDuration(150).setInterpolator(new DecelerateInterpolator(1.8f)).start();
             return false;
         });
     }
@@ -867,8 +881,7 @@ public class MainActivity extends Activity {
         styleNav(true);
     }
     private void bottomNav() {
-        View divider = new View(this); divider.setBackgroundColor(line); root.addView(divider, lp(-1, 1));
-        LinearLayout nav = row(); nav.setGravity(Gravity.CENTER); nav.setBackgroundColor(surface); pad(nav, 4, 8, 4, 8);
+        LinearLayout nav = row(); nav.setGravity(Gravity.CENTER); nav.setBackground(glassNavigationSurface()); pad(nav, 4, 8, 4, 8);
         int[] icons = {R.drawable.ic_home, R.drawable.ic_chat, R.drawable.ic_news, R.drawable.ic_person, R.drawable.ic_settings};
         String[] labels = {"الرئيسية", "الدردشة", "الإعلانات", "ملفي", "الإعدادات"};
         navPills = new FrameLayout[navTabs.length]; navIcons = new ImageView[navTabs.length]; navCaptions = new TextView[navTabs.length];
@@ -981,7 +994,9 @@ public class MainActivity extends Activity {
     private void classHero() {
         int idx = classIndex(scoutClassId);
         FrameLayout wrap = new FrameLayout(this);
-        wrap.setBackground(gradient(heroBg, blend(vivid(classColors[idx]), heroBg, .42f), 26)); wrap.setClipToOutline(true);
+        GradientDrawable heroSurface = gradient(heroBg, blend(vivid(classColors[idx]), heroBg, .42f), 26);
+        heroSurface.setStroke(dp(1), Color.argb(48, 255, 255, 255));
+        wrap.setBackground(heroSurface); wrap.setClipToOutline(true);
         GradientDrawable circle = new GradientDrawable(); circle.setShape(GradientDrawable.OVAL); circle.setColor(Color.argb(28, 255, 255, 255));
         View bubble = new View(this); bubble.setBackground(circle);
         FrameLayout.LayoutParams bp = new FrameLayout.LayoutParams(dp(170), dp(170), Gravity.TOP | Gravity.END); bp.topMargin = -dp(60); bp.setMarginEnd(-dp(50));
@@ -1000,7 +1015,7 @@ public class MainActivity extends Activity {
         top(content, wrap, 22);
     }
     private FrameLayout tile(int iconRes, String title, String subtitle, final String target, LinearLayout rowParent, int startMargin) {
-        FrameLayout t = new FrameLayout(this); t.setBackground(ripple(bordered(surface, 22, line))); elev(t);
+        FrameLayout t = new FrameLayout(this); t.setBackground(ripple(glassSurface(22))); elev(t);
         LinearLayout inner = column(); pad(inner, 16, 16, 16, 16);
         inner.addView(iconBox(iconRes, accentText(accent), tint(accent, .18f), 24, 16), lp(48, 48));
         top(inner, text(title, 16, ink, true), 14);
@@ -1012,7 +1027,7 @@ public class MainActivity extends Activity {
         return t;
     }
     private LinearLayout quickLink(int iconRes, String title, String subtitle, final String target) {
-        LinearLayout c = row(); c.setBackground(ripple(bordered(surface, 20, line))); elev(c); pad(c, 14, 14, 14, 14); top(content, c, 12);
+        LinearLayout c = row(); c.setBackground(ripple(glassSurface(20))); elev(c); pad(c, 14, 14, 14, 14); top(content, c, 12);
         c.addView(iconBox(iconRes, accentText(accent), tint(accent, .18f), 22, 14), lp(46, 46));
         LinearLayout words = column(); words.addView(text(title, 16, ink, true)); top(words, text(subtitle, 13, muted, false), 3);
         c.addView(words, weighted(14)); c.addView(icon(R.drawable.ic_chevron, muted), lp(22, 22));
@@ -1035,7 +1050,7 @@ public class MainActivity extends Activity {
         return new SimpleDateFormat(same ? "h:mm a" : "d MMM", AR).format(d);
     }
     private void roomCard(int classIdx, final String title, String subtitle, String tag, int color, final String roomId) {
-        LinearLayout c = row(); c.setBackground(ripple(bordered(surface, 22, line))); elev(c); pad(c, 14, 14, 14, 14); top(content, c, 12);
+        LinearLayout c = row(); c.setBackground(ripple(glassSurface(22))); elev(c); pad(c, 14, 14, 14, 14); top(content, c, 12);
         if (classIdx >= 0) c.addView(logoView(classIdx, 52));
         else c.addView(iconBox(roomId.equals("admins") ? R.drawable.ic_person : R.drawable.ic_chat, accentText(color), tint(color, .16f), 24, 18), lp(52, 52));
         LinearLayout words = column(); c.addView(words, weighted(14));
